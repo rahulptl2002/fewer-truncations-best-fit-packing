@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Best-fit Packing Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool, shown in class
+   IDEA a packing bench: documents are colored token strips you load into fixed size trays
+   PICTURE the two trays side by side (concatenation vs best fit), live as controls move
+   COLOUR deep sea ground, sky for concatenation, signal pink for best fit, white ink
+   TYPE Hanken Grotesk 300 large titles + Hanken Grotesk text
+   LAYOUT laptop: controls row, then two boards side by side; phone: stacked boards */
+:root{color-scheme:dark;--bg:#0a2540;--panel:#0f3052;--edge:rgba(143,211,255,.2);--ink:#ffffff;--ink2:#b4cbe0;--sky:#8fd3ff;--pink:#ff5c8a;--off:#123a60}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-weight:300;font-size:clamp(28px,3.6vw,40px);line-height:1.08;letter-spacing:-.02em;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{color:var(--ink2);font-size:17px}
+.sep{border-top:1px solid var(--edge)}
+.controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:18px 0}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ctl>span{color:var(--ink2);font-size:15px}
+.seg{display:inline-flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;color:var(--ink);border:0;padding:9px 13px;font:600 15px "Hanken Grotesk",sans-serif;cursor:pointer;min-height:40px}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed=true]{background:var(--sky);color:#0a2540}
+.btn{background:transparent;color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:9px 14px;font:600 15px "Hanken Grotesk",sans-serif;cursor:pointer;min-height:40px}
+.btn:hover,.seg button:hover{border-color:var(--sky)}
+.btn.primary{background:var(--pink);border-color:var(--pink);color:#0a2540}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+input[type=range]{accent-color:var(--pink);width:180px;height:28px}
+.boards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.board{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:16px}
+.board h3{margin:0;font-size:19px;font-weight:600;display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.stat{color:var(--ink2);font-size:15px;margin:2px 0 12px;min-height:24px}
+.stat b{color:var(--ink);font-weight:600}
+.rows{display:flex;flex-direction:column;gap:6px}
+.row{display:grid;grid-template-columns:1.8em minmax(0,1fr) 1.6em;align-items:center;gap:6px;border-radius:8px;transition:background .2s}
+.row.chosen{background:rgba(255,92,138,.18)}
+.idx{color:var(--ink2);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.tray{display:grid;gap:2px}
+.cell{aspect-ratio:1;border-radius:4px;display:grid;place-items:center;font:800 11px "Hanken Grotesk",sans-serif;color:#0a2540;cursor:pointer;transition:opacity .15s}
+.cell.pad{background:transparent;border:1px dashed rgba(180,203,224,.35);cursor:default}
+.hl .cell:not(.on):not(.pad){opacity:.22}
+.cut{font-size:15px;color:var(--ink);text-align:center}
+.small .cell{font-size:0}
+.step{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;margin-top:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:16px}
+.why{min-height:78px;font-size:16px}
+.why b{color:var(--pink)}
+.queue{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border-radius:6px;padding:3px 8px;font:800 13px "Hanken Grotesk",sans-serif;color:#0a2540}
+.chip.done{opacity:.25}
+.leaves{display:grid;gap:3px;margin-top:10px}
+.leaf{border:1px solid var(--edge);border-radius:4px;text-align:center;font-size:13px;padding:4px 0;color:var(--ink2);font-variant-numeric:tabular-nums}
+.leaf.lit{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weight:800}
+.leaf.pick{background:var(--pink);border-color:var(--pink);color:#0a2540}
+.label{color:var(--ink2);font-size:14px;margin:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:stretch}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:12px 14px}
+.tile .v{font-size:clamp(26px,3vw,34px);font-weight:300;line-height:1.1;white-space:nowrap}
+.tile .k{color:var(--ink2);font-size:14px}
+.try{color:var(--ink2);margin:14px 0 0;font-size:16px}
+.try b{color:var(--ink)}
+.ask{border-left:3px solid var(--pink);padding:10px 14px;background:rgba(255,92,138,.08);border-radius:0 10px 10px 0;margin-top:12px}
+.ask p{margin:0 0 8px}
+.answer{margin-top:8px;color:var(--ink2)}
+svg text{font:14px "Hanken Grotesk",sans-serif;fill:var(--ink2);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+footer{color:var(--ink2);font-size:14px}
+footer a{color:var(--sky)}
+@media(max-width:860px){.step,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.boards{grid-template-columns:minmax(0,1fr)}input[type=range]{width:140px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <h1>Best-fit Packing Lab</h1>
+    <p class="lead">Every training sequence holds exactly L tokens. Load the same documents two ways and watch which ones get cut. Hover or tap a document to follow it.</p>
+    <div class="controls">
+      <div class="ctl"><span>Context length L</span><div class="seg" id="segL"></div></div>
+      <div class="ctl"><span>Documents</span><div class="seg" id="segMix"></div></div>
+      <button class="btn" id="reroll">New documents</button>
+    </div>
+    <div class="boards" id="boards">
+      <div class="board" id="bConcat">
+        <h3><span class="dot" style="background:var(--sky)"></span>Concatenation</h3>
+        <div class="stat" id="sConcat"></div>
+        <div class="rows" id="rConcat"></div>
+      </div>
+      <div class="board" id="bPack">
+        <h3><span class="dot" style="background:var(--pink)"></span>Best-fit Packing</h3>
+        <div class="stat" id="sPack"></div>
+        <div class="rows" id="rPack"></div>
+      </div>
+    </div>
+    <p class="try"><b>Try this:</b> choose L = 8 and Long documents and count the ✂ marks on each side. Then press Start over and, before each Step, guess which sequence the next chunk will land in.</p>
+    <div class="step">
+      <div class="panel">
+        <div class="controls" style="margin:0 0 10px">
+          <button class="btn primary" id="stepBtn">Step</button>
+          <button class="btn" id="playBtn">Play</button>
+          <button class="btn" id="restartBtn">Start over</button>
+          <button class="btn" id="finishBtn">Show result</button>
+        </div>
+        <div class="why" id="why"></div>
+        <p class="label">Chunks, longest first (step 1 split only documents longer than L)</p>
+        <div class="queue" id="queue"></div>
+      </div>
+      <div class="panel">
+        <p class="label">Room left in open sequences. These are the segment tree's leaves: lit means some sequence has exactly that much room. Best fit takes the smallest lit value that is at least the chunk length.</p>
+        <div class="leaves" id="leaves"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band sep">
+  <div class="wrap">
+    <h2>Scale It Up to a Real-Sized Corpus</h2>
+    <p class="lead">20,000 documents with web-like lengths (most are short, a few are very long). Slide L and compare how many documents each method cuts.</p>
+    <div class="controls">
+      <div class="ctl"><span>Corpus</span><div class="seg" id="segCorpus"></div></div>
+      <div class="ctl"><span>L = <b id="Lval"></b></span><input type="range" id="Lslider" min="0" max="6" step="1" value="2" aria-label="Context length"></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><div class="fig" id="sweep"></div></div>
+      <div>
+        <div class="tiles" id="tiles"></div>
+        <div class="ask">
+          <p><b>Predict first.</b> As L grows from 512 to 32k, does Best-fit Packing's advantage over concatenation grow or shrink? Why?</p>
+          <button class="btn" id="revealBtn">Show the reasoning</button>
+          <div class="answer" id="answer" hidden>It shrinks. Concatenation makes one cut per sequence boundary, and a larger L means fewer boundaries, so fewer short documents land on one. A short document of length ℓ gets cut with chance about ℓ / L. Documents longer than L are still cut by both methods, so packing never helps those.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band sep">
+  <div class="wrap">
+    <h2>Why a Cut Hurts, Even with Unlimited Data</h2>
+    <p class="lead">The paper's toy process (Section 2.1): token X₀ is a fair coin, and every later token copies X₀ with probability p. Model A trains on full sequences. Model B trains on sequences with X₀ cut off, so it never learns that the first token is special. The curve shows how much worse B's loss is at each position m.</p>
+    <div class="controls">
+      <div class="ctl"><span>p = <b id="pval"></b></span><input type="range" id="pslider" min="0.55" max="0.95" step="0.01" value="0.8" aria-label="Probability p"></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><div class="fig" id="toy"></div></div>
+      <div>
+        <div class="tiles" id="toyTiles" style="grid-template-columns:repeat(auto-fit,minmax(8em,1fr))"></div>
+        <div class="ask">
+          <p><b>Try this:</b> drag p from 0.95 down to 0.60. The peak gets lower, but the tail stretches much further to the right.</p>
+          <p><b>Read the curve.</b> High p means the lost token is echoed often by later tokens, so B recovers fast. Low p means the clue is faint, so the damage starts smaller but lasts much longer. In text, a variable defined in a cut off half of a file is the low p case: nothing later repeats its definition.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="band sep">
+  <div class="wrap">
+    <p>Paper: Ding, Wang, Paolini, Kumar, Deoras, Roth and Soatto, <a href="https://proceedings.mlr.press/v235/ding24f.html">Fewer Truncations Improve Language Modeling</a>, ICML 2024. Corpus lengths here are synthetic and illustrative; the same algorithms in Python are in <code>code/best_fit_packing.py</code>.</p>
+  </div>
+</footer>
+
+<script>
+{
+const COLORS=["#338ced","#e76624","#00a888","#d28e05","#e24d8b","#0aac23","#9887ef","#eb6263"];
+const LETTERS="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n.toLocaleString("en-US");
+
+function rng(seed){let s=seed%2147483647||1;return()=>((s=s*16807%2147483647)-1)/2147483646}
+function lognormal(r,median,sigma){const u=Math.max(r(),1e-12),v=r();return median*Math.exp(sigma*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v))}
+
+/* ---------- the algorithms (same logic as code/best_fit_packing.py) ---------- */
+function concatSplit(lens,L){
+  const seqs=[];let cur=[],room=L;
+  lens.forEach((len,d)=>{let s=0;while(s<len){const t=Math.min(room,len-s);cur.push([d,s,s+t]);s+=t;room-=t;if(!room){seqs.push(cur);cur=[];room=L}}});
+  if(cur.length)seqs.push(cur);return seqs;
+}
+function chunk(lens,L){const c=[];lens.forEach((len,d)=>{for(let s=0;s<len;s+=L)c.push([d,s,Math.min(s+L,len)])});return c}
+function sortDesc(chunks){return chunks.slice().sort((a,b)=>(b[2]-b[1])-(a[2]-a[1])||a[0]-b[0]||a[1]-b[1])}
+/* simple BFD that records every decision, for the step-through */
+function bfdSteps(chunks,L){
+  const bins=[],room=[],steps=[];
+  for(const c of sortDesc(chunks)){
+    const w=c[2]-c[1];let best=-1;
+    room.forEach((r,b)=>{if(r>=w&&(best<0||r<room[best]))best=b});
+    const fits=room.map((r,b)=>[b,r]).filter(x=>x[1]>=w);
+    const isNew=best<0;
+    if(isNew){bins.push([]);room.push(L);best=bins.length-1}
+    const before=room[best];
+    bins[best].push(c);room[best]-=w;
+    steps.push({c,w,bin:best,isNew,before,fits});
+  }
+  return steps;
+}
+/* fast BFD with a max segment tree over room sizes 1..L, for the big corpus */
+function bfdFast(chunks,L){
+  let size=1;while(size<L)size*=2;
+  const t=new Int32Array(2*size),stacks=new Map();let nbins=0,used=[];
+  const set=(cap,on)=>{let p=size+cap-1;t[p]=on?cap:0;for(p>>=1;p;p>>=1)t[p]=Math.max(t[2*p],t[2*p+1])};
+  const best=w=>{let p=1;while(p<size)p=t[2*p]>=w?2*p:2*p+1;return t[p]};
+  set(L,true);
+  for(const c of sortDesc(chunks)){
+    const w=c[2]-c[1],r=best(w);let b;
+    if(r===L){b=nbins++;used.push(0)}else{const st=stacks.get(r);b=st.pop();if(!st.length)set(r,false)}
+    used[b]+=w;const nr=r-w;
+    if(nr>0){if(!stacks.has(nr))stacks.set(nr,[]);stacks.get(nr).push(b);set(nr,true)}
+  }
+  return nbins;
+}
+function cutDocs(seqs){const n=new Map();seqs.forEach(s=>s.forEach(([d])=>n.set(d,(n.get(d)||0)+1)));return new Set([...n].filter(x=>x[1]>1).map(x=>x[0]))}
+
+/* ---------- part 1: the bench ---------- */
+const Ls=[8,12,16,24],MIX={Short:[0.1,0.6],Mixed:[0.1,1.5],Long:[0.4,2.4]};
+const S={L:12,mix:"Mixed",seed:7,docs:[],steps:[],k:0,timer:null,hl:-1};
+function seg(id,opts,get,setv){
+  const el=$(id);
+  const draw=()=>{el.innerHTML=opts.map(o=>`<button aria-pressed="${o==get()}">${esc(o)}</button>`).join("")};
+  el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;setv(opts[[...el.children].indexOf(b)]);draw()});
+  draw();
+}
+function makeDocs(){
+  const r=rng(S.seed*31+S.L),[lo,hi]=MIX[S.mix],n=S.L<=12?8:7,docs=[];
+  for(let i=0;i<n;i++)docs.push(Math.max(1,Math.round(S.L*(lo+(hi-lo)*r()**1.6))));
+  S.docs=docs;S.steps=bfdSteps(chunk(docs,S.L),S.L);S.k=S.steps.length;
+}
+function cells(seq,L,docs){
+  let h="",prev=-1;
+  for(const [d,s,e] of seq)for(let i=s;i<e;i++){
+    h+=`<div class="cell" data-d="${d}" style="background:${COLORS[d%8]}">${LETTERS[d]}</div>`;prev=d}
+  const used=seq.reduce((a,[,s,e])=>a+e-s,0);
+  for(let i=used;i<L;i++)h+=`<div class="cell pad"></div>`;
+  const last=seq[seq.length-1],cut=last&&last[2]<docs[last[0]];
+  return {h,cut};
+}
+function rowsHTML(seqs,L,docs,chosen){
+  return seqs.map((seq,i)=>{const {h,cut}=cells(seq,L,docs);
+    return `<div class="row${i===chosen?" chosen":""}"><span class="idx">${i+1}</span><div class="tray" style="grid-template-columns:repeat(${L},minmax(0,1fr))">${h}</div><span class="cut" title="${cut?"document continues in another sequence":""}">${cut?"✂":""}</span></div>`}).join("");
+}
+function statLine(seqs,docs,L){
+  const cut=cutDocs(seqs),unn=[...cut].filter(d=>docs[d]<=L).length,pad=seqs.length*L-docs.reduce((a,b)=>a+b,0);
+  return `<b>${seqs.length}</b> sequences · <b>${cut.size}</b> of ${docs.length} documents cut${unn?` (<b>${unn}</b> unnecessary)`:" (none unnecessary)"} · ${pad} padding`;
+}
+function renderBench(){
+  const {L,docs,steps,k}=S;
+  const concat=concatSplit(docs,L);
+  $("rConcat").innerHTML=rowsHTML(concat,L,docs,-1);
+  $("sConcat").innerHTML=statLine(concat,docs,L);
+  const bins=[];steps.slice(0,k).forEach(s=>{(bins[s.bin]=bins[s.bin]||[]).push(s.c)});
+  const done=k===steps.length,cur=k?steps[k-1]:null;
+  $("rPack").innerHTML=rowsHTML(bins,L,docs,done?-1:cur?cur.bin:-1);
+  $("sPack").innerHTML=done?statLine(bins,docs,L):`Packing step <b>${k}</b> of ${steps.length}`;
+  $("rConcat").parentElement.classList.toggle("small",L>16);$("rPack").parentElement.classList.toggle("small",L>16);
+  /* explanation */
+  let why;
+  if(!cur)why=`Press <b>Step</b> to place the longest chunk first.`;
+  else{
+    const name=`chunk ${LETTERS[cur.c[0]]}${docs[cur.c[0]]>L?` (part ${cur.c[1]/L+1})`:""}`;
+    const fitTxt=cur.fits.length?`Open sequences with room: ${cur.fits.map(([b,r])=>`#${b+1} has ${r}`).join(", ")}.`:`No open sequence has room for it.`;
+    why=cur.isNew?`Step ${k}: ${name} needs <b>${cur.w}</b> ${cur.w===1?"token":"tokens"}. ${fitTxt} Open a new sequence <b>#${cur.bin+1}</b>.`
+      :`Step ${k}: ${name} needs <b>${cur.w}</b> ${cur.w===1?"token":"tokens"}. ${fitTxt} Tightest fit is <b>#${cur.bin+1}</b> with ${cur.before} room, which keeps roomier sequences free for later chunks.`;
+    if(done)why+=` <br>Done: every document no longer than L stayed whole.`;
+  }
+  $("why").innerHTML=why;
+  $("queue").innerHTML=steps.map((s,i)=>`<span class="chip${i<k?" done":""}" style="background:${COLORS[s.c[0]%8]}">${LETTERS[s.c[0]]} ${s.w}</span>`).join("");
+  /* leaves */
+  const room=[];steps.slice(0,k).forEach(s=>{room[s.bin]=(room[s.bin]??L)-s.w});
+  const lit=new Set(room.filter(r=>r>0));lit.add(L);
+  const next=k<steps.length?steps[k].w:0;let pick=0;
+  if(next)for(let c=next;c<=L;c++)if(lit.has(c)){pick=c;break}
+  $("leaves").style.gridTemplateColumns=`repeat(${L<=12?L:L/2},minmax(0,1fr))`;
+  $("leaves").innerHTML=Array.from({length:L},(_,i)=>i+1).map(c=>`<div class="leaf${lit.has(c)?" lit":""}${c===pick?" pick":""}">${c}</div>`).join("");
+  $("stepBtn").disabled=done;$("finishBtn").disabled=done;$("playBtn").disabled=done;
+  $("playBtn").textContent=S.timer?"Pause":"Play";
+  applyHL();
+}
+function applyHL(){
+  $("boards").classList.toggle("hl",S.hl>=0);
+  document.querySelectorAll("#boards .cell[data-d]").forEach(c=>c.classList.toggle("on",+c.dataset.d===S.hl));
+}
+function stop(){clearInterval(S.timer);S.timer=null}
+function reset(){stop();makeDocs();renderBench()}
+seg("segL",Ls,()=>S.L,v=>{S.L=v;reset()});
+seg("segMix",Object.keys(MIX),()=>S.mix,v=>{S.mix=v;reset()});
+$("reroll").onclick=()=>{S.seed++;reset()};
+$("stepBtn").onclick=()=>{stop();if(S.k<S.steps.length)S.k++;renderBench()};
+$("restartBtn").onclick=()=>{stop();S.k=0;renderBench()};
+$("finishBtn").onclick=()=>{stop();S.k=S.steps.length;renderBench()};
+$("playBtn").onclick=()=>{
+  if(S.timer){stop();renderBench();return}
+  if(S.k>=S.steps.length)S.k=0;
+  S.timer=setInterval(()=>{S.k++;if(S.k>=S.steps.length)stop();renderBench()},700);renderBench();
+};
+$("boards").addEventListener("mouseover",e=>{const c=e.target.closest(".cell[data-d]");if(c&&+c.dataset.d!==S.hl){S.hl=+c.dataset.d;applyHL()}});
+$("boards").addEventListener("mouseleave",()=>{S.hl=-1;applyHL()});
+$("boards").addEventListener("click",e=>{const c=e.target.closest(".cell[data-d]");S.hl=c&&+c.dataset.d!==S.hl?+c.dataset.d:-1;applyHL()});
+reset();
+
+/* ---------- part 2: scale it up ---------- */
+const BIG_L=[512,1024,2048,4096,8192,16384,32768];
+const CORPORA={"Web text":[500,1.1,11],"Code files":[300,1.4,23]};
+const B={corpus:"Web text",li:2,res:null};
+function computeSweep(){
+  const [med,sig,seed]=CORPORA[B.corpus],r=rng(seed),docs=[];
+  for(let i=0;i<20000;i++)docs.push(Math.min(60000,Math.max(1,Math.round(lognormal(r,med,sig)))));
+  const total=docs.reduce((a,b)=>a+b,0);
+  B.res=BIG_L.map(L=>{
+    const cs=concatSplit(docs,L),cut=cutDocs(cs);
+    const unn=[...cut].filter(d=>docs[d]<=L).length,need=docs.filter(x=>x>L).length;
+    const nPack=bfdFast(chunk(docs,L),L);
+    return {L,concatCut:cut.size,unn,need,nConcat:cs.length,nPack,padPack:nPack*L-total,n:docs.length};
+  });
+}
+function drawSweep(){
+  const s=$("sweep"),W=s.clientWidth,H=s.clientHeight,m={l:52,r:18,t:32,b:46},res=B.res;
+  const x=i=>m.l+i*(W-m.l-m.r)/(res.length-1),y=v=>m.t+(1-v/100)*(H-m.t-m.b);
+  const pc=res.map(d=>100*d.concatCut/d.n),pp=res.map(d=>100*d.need/d.n);
+  const ymax=100;
+  let g="";
+  for(let v=0;v<=ymax;v+=25)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(143,211,255,.12)"/><text x="${m.l-8}" y="${y(v)+5}" text-anchor="end">${v}%</text>`;
+  res.forEach((d,i)=>{if(W>=520||i%2===0)g+=`<text x="${x(i)}" y="${H-m.b+22}" text-anchor="middle">${d.L>=1024?d.L/1024+"k":d.L}</text>`});
+  g+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle">Context length L</text>`;
+  const area=pc.map((v,i)=>`${x(i)},${y(v)}`).join(" ")+" "+pp.map((v,i)=>`${x(i)},${y(v)}`).reverse().join(" ");
+  g+=`<polygon points="${area}" fill="rgba(143,211,255,.14)"/>`;
+  g+=`<line x1="${x(B.li)}" x2="${x(B.li)}" y1="${m.t}" y2="${H-m.b}" stroke="rgba(255,255,255,.5)" stroke-dasharray="4 4"/>`;
+  const line=(arr,c)=>`<polyline points="${arr.map((v,i)=>`${x(i)},${y(v)}`).join(" ")}" fill="none" stroke="${c}" stroke-width="2.5"/>`+arr.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${i===B.li?6:4}" fill="${c}" stroke="var(--panel)" stroke-width="2"/>`).join("");
+  g+=line(pc,"var(--sky)")+line(pp,"var(--pink)");
+  g+=`<text x="${x(0)+8}" y="${y(pc[0])-12}" style="fill:var(--sky);font-weight:600">Concatenation</text>`;
+  g+=`<text x="${x(0)+8}" y="${y(pp[0])-12}" style="fill:var(--pink);font-weight:600">Best-fit Packing</text>`;
+  const mid=Math.min(3,res.length-2);
+  g+=`<text x="${x(mid)}" y="${(y(pc[mid])+y(pp[mid]))/2+5}" text-anchor="middle" style="fill:var(--ink)">unnecessary cuts</text>`;
+  g+=`<text x="${m.l}" y="${m.t-16}" style="fill:var(--ink)">% of documents cut</text>`;
+  s.innerHTML=`<svg role="img" aria-label="Percent of documents cut by each method as L grows">${g}</svg>`;
+}
+function renderBig(){
+  const d=B.res[B.li];$("Lval").textContent=fmt(d.L);
+  const extra=100*(d.nPack-d.nConcat)/d.nConcat;
+  const t=[[`${(100*d.concatCut/d.n).toFixed(1)}%`,"docs cut by concatenation"],[`${(100*d.need/d.n).toFixed(1)}%`,"docs cut by packing (all longer than L)"],[fmt(d.unn),"unnecessary cuts avoided"],[`+${fmt(d.nPack-d.nConcat)}`,`extra sequences packing needs, on top of concatenation's ${fmt(d.nConcat)}`]];
+  $("tiles").innerHTML=t.map(([v,k])=>`<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+  drawSweep();
+}
+seg("segCorpus",Object.keys(CORPORA),()=>B.corpus,v=>{B.corpus=v;computeSweep();renderBig()});
+$("Lslider").oninput=e=>{B.li=+e.target.value;renderBig()};
+$("revealBtn").onclick=()=>{const a=$("answer");a.hidden=!a.hidden;$("revealBtn").textContent=a.hidden?"Show the reasoning":"Hide the reasoning"};
+computeSweep();renderBig();
+const roS=new ResizeObserver(()=>drawSweep());roS.observe($("sweep"));
+
+/* ---------- part 3: the toy process (Appendix A) ---------- */
+const H2=p=>-(p*Math.log(p)+(1-p)*Math.log(1-p));
+function lossB(m,p){
+  const q=1-p;let tot=0;
+  for(const x0 of [0,1]){
+    const a=x0===0?p:q,pt0=x0===0?p:q;let C=1;
+    for(let h=0;h<=m-1;h++){
+      if(h>0)C=C*(m-h)/h;
+      const w=0.5*C*a**h*(1-a)**(m-1-h),k=h+(1-x0);
+      const den=p**k*q**(m-k)+p**(m-k)*q**k;
+      const P0=(p**(k+1)*q**(m-k)+p**(m-k)*q**(k+1))/den;
+      tot+=w*-(pt0*Math.log(P0)+(1-pt0)*Math.log(1-P0));
+    }
+  }
+  return tot;
+}
+const rel=(m,p)=>100*(lossB(m,p)-H2(p))/H2(p);
+const T={p:0.8};const MS=Array.from({length:50},(_,i)=>i+1);
+function drawToy(){
+  const s=$("toy"),W=s.clientWidth,H=s.clientHeight,m={l:46,r:18,t:32,b:46};
+  const ref=[0.6,0.65,0.7,0.75,0.8].map(p=>MS.map(k=>rel(k,p)));const cur=MS.map(k=>rel(k,T.p));
+  const ymax=Math.max(9,Math.ceil(Math.max(...cur)+1));
+  const x=k=>m.l+(k-1)*(W-m.l-m.r)/49,y=v=>m.t+(1-v/ymax)*(H-m.t-m.b);
+  let g="";const step=ymax>20?5:ymax>10?2:1;
+  for(let v=0;v<=ymax;v+=step)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(143,211,255,.12)"/><text x="${m.l-8}" y="${y(v)+5}" text-anchor="end">${v}%</text>`;
+  [1,10,20,30,40,50].forEach(k=>g+=`<text x="${x(k)}" y="${H-m.b+22}" text-anchor="middle">${k}</text>`);
+  g+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle">Token position m</text>`;
+  g+=`<text x="${m.l}" y="${m.t-16}" style="fill:var(--ink)">Extra loss of model B vs. model A</text>`;
+  ref.forEach(a=>g+=`<polyline points="${a.map((v,i)=>`${x(i+1)},${y(v)}`).join(" ")}" fill="none" stroke="rgba(143,211,255,.3)" stroke-width="1.5"/>`);
+  g+=`<polyline points="${cur.map((v,i)=>`${x(i+1)},${y(v)}`).join(" ")}" fill="none" stroke="var(--pink)" stroke-width="3"/>`;
+  const pk=cur.indexOf(Math.max(...cur));
+  g+=`<circle cx="${x(pk+1)}" cy="${y(cur[pk])}" r="6" fill="var(--pink)" stroke="var(--panel)" stroke-width="2"/>`;
+  g+=`<text x="${x(pk+1)+12}" y="${y(cur[pk])+5}" style="fill:var(--ink)">p = ${T.p.toFixed(2)}</text>`;
+  g+=`<text x="${W-m.r}" y="${y(ymax*0.55)}" text-anchor="end">thin lines: p = 0.60 to 0.80 (paper's Figure 3)</text>`;
+  s.innerHTML=`<svg role="img" aria-label="Relative loss increase by token position">${g}</svg>`;
+  const half=cur.findIndex((v,i)=>i>pk&&v<cur[pk]/10);
+  $("toyTiles").innerHTML=[[`${cur[pk].toFixed(1)}%`,`worst extra loss (at m = ${pk+1})`],[half<0?"> 50":String(half+1),"position where it drops below a tenth of the peak"],[H2(T.p).toFixed(3),"model A's loss per token (nats)"]]
+    .map(([v,k])=>`<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+}
+$("pslider").oninput=e=>{T.p=+e.target.value;$("pval").textContent=T.p.toFixed(2);drawToy()};
+$("pval").textContent=T.p.toFixed(2);
+const roT=new ResizeObserver(()=>drawToy());roT.observe($("toy"));
+}
+</script>
+</body>
+</html>
