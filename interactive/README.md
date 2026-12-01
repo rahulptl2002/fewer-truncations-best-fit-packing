@@ -6,7 +6,7 @@ One self-contained web page, [`index.html`](index.html). No install and no serve
 
 | Option | Steps |
 |---|---|
-| **GitHub Pages (Use in Class)** | Repo Settings → Pages → Source: *Deploy from a branch*, branch `main`, folder `/ (root)`. The lab is then at `https://<username>.github.io/<repo>/interactive/` |
+| **GitHub Pages (Use in Class)** | [rahulptl2002.github.io/fewer-truncations-best-fit-packing/interactive](https://rahulptl2002.github.io/fewer-truncations-best-fit-packing/interactive/) |
 | Locally | Download the repo and double-click `interactive/index.html` |
 | Fallback if the demo fails | Screenshots of each part are in [`fallback/`](fallback/) |
 
