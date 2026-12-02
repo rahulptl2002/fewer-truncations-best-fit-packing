@@ -134,7 +134,7 @@ $$
 \min_{S} \; |S| \quad \text{subject to} \quad \sum_{c \in s_j} \ell(c) \le L \quad \text{for every } s_j \in S.
 $$
 
-This is bin packing (NP-hard). Best-Fit-Decreasing is guaranteed to use at most about $\tfrac{11}{9}\,\mathrm{OPT}$ sequences (Johnson et al., 1974); in practice the paper measures under 0.01% more sequences than concatenation (Table 2).
+This is bin packing (NP-hard). Best-Fit-Decreasing is guaranteed to use at most about $\tfrac{11}{9}\,\mathrm{OPT}$ sequences (Ding et al., Section 3.1); in practice the paper measures under 0.01% more sequences than concatenation (Table 2).
 
 **Why concatenation cuts short documents.** Under concatenation, a document of length $\ell \le L$ starts at a position within its window that is effectively random. It is cut if a window boundary falls strictly inside it, and there are $\ell - 1$ such gaps out of $L$ possible offsets:
 
