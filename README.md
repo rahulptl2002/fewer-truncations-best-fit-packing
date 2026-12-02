@@ -42,8 +42,8 @@ Under concatenation, a document of length ℓ ≤ L is cut with probability of a
 | Approach | What it does | Limitation |
 |---|---|---|
 | **Padding** | One document per sequence, fill the rest with padding tokens | Wastes compute when most documents are much shorter than L |
-| **Concatenation** (GPT-3, LLaMA, BLOOM, CodeGen) | Join everything, cut every L tokens | No padding, but cuts documents that would have fit |
-| **Packing for encoders** (RoBERTa, T5, Krell et al. 2021) | Group whole sentences or samples into a sequence | Built for short BERT-style sequences; did not scale to billions of documents or show downstream gains |
+| **Concatenation** (standard for GPT-style models) | Join everything, cut every L tokens | No padding, but cuts documents that would have fit |
+| **Packing for encoders** (Krell et al. 2021) | Group whole sentences or samples into a sequence | Built for short BERT-style sequences; did not scale to billions of documents or show downstream gains |
 | **In-context Pretraining** (Shi et al. 2024) | Concatenate *related* documents together | Better neighbors, but still concatenation, so documents are still cut |
 
 ## 3. What This Paper Adds
@@ -152,7 +152,7 @@ The mask alone explains *all* of the perplexity gain and about 55% of the readin
 * **Fine-tuning is where most of us will meet this.** Hugging Face TRL's `SFTTrainer` offers the same choice the paper studies: `packing_strategy="bfd_split"` is essentially Best-fit Packing, `"bfd"` (the default) drops tokens beyond `max_length` instead of chunking them, and `"wrapped"` is concatenation. See [`code/PSEUDOCODE.md`](code/PSEUDOCODE.md#5-using-it-in-your-own-work).
 * **Code models,** where a cut separates a definition from its use and causes undefined-name errors.
 * **Any pipeline where many documents are a large fraction of L.** A quick check: compute the share of documents shorter than L but longer than about L/4. If it is small, packing will change little.
-* **Drop-in.** Packing is an offline data step, so it needs no change to the model or training framework (Megatron-LM, DeepSpeed). It does require an attention kernel that supports per-document masks, such as FlashAttention 2's variable-length mode.
+* **Drop-in.** Packing is an offline data step, so it needs no change to the model or training framework. It does require an attention kernel that supports per-document masks, such as FlashAttention 2's variable-length mode.
 
 ## 8. Questions for the Class
 
@@ -202,6 +202,4 @@ Ding, H., Wang, Z., Paolini, G., Kumar, V., Deoras, A., Roth, D., and Soatto, S.
 
 * Krell, M. M., Kosec, M., Perez, S. P., and Fitzgibbon, A. (2021). Efficient Sequence Packing without Cross-contamination: Accelerating Large Language Models without Impacting Performance. [arXiv:2107.02027](https://arxiv.org/abs/2107.02027). The earlier packing method for BERT that this paper builds on; it shows the masking and position-id tricks for packed sequences in detail.
 * Shi, W., Min, S., Lomeli, M., et al. (2024). In-Context Pretraining: Language Modeling Beyond Document Boundaries. *ICLR 2024*. [arXiv:2310.10638](https://arxiv.org/abs/2310.10638). The opposite design choice: instead of isolating documents, it puts related documents next to each other, which is useful for the open question in our critique.
-* Kandpal, N., Deng, H., Roberts, A., Wallace, E., and Raffel, C. (2023). Large Language Models Struggle to Learn Long-Tail Knowledge. *ICML 2023*. [arXiv:2211.08411](https://arxiv.org/abs/2211.08411). Explains why rare facts are fragile in training, the reason packing helps ARC-Challenge more than ARC-Easy.
-* Dao, T. (2023). FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning. [arXiv:2307.08691](https://arxiv.org/abs/2307.08691). The attention kernel the paper uses; its variable-length mode is what makes the per-document mask cost nothing.
 * Hugging Face TRL documentation, Reducing Memory Usage: Packing. [huggingface.co/docs/trl/v1.9.2/reducing_memory_usage](https://huggingface.co/docs/trl/v1.9.2/reducing_memory_usage). Shows how to use Best-Fit-Decreasing packing in your own fine-tuning with one setting.
